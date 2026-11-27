@@ -200,10 +200,40 @@
     font-size:13px;z-index:99;opacity:0;pointer-events:none;transition:.25s;white-space:nowrap;
   }
   #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* Lock screen */
+  .lock-screen{position:fixed;inset:0;z-index:1000;background:linear-gradient(135deg,#1c6fd6,#1550a8);display:flex;align-items:center;justify-content:center;padding:24px}
+  .lock-card{background:#fff;border-radius:22px;padding:32px 26px;width:100%;max-width:380px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+  .lock-icon{width:58px;height:58px;border-radius:18px;background:var(--blue-soft);color:var(--blue);display:flex;align-items:center;justify-content:center;margin:0 auto 18px}
+  .lock-icon svg{width:30px;height:30px}
+  .lock-card h2{font-size:19px;margin:0 0 6px;color:var(--ink)}
+  .lock-sub{font-size:13px;color:var(--ink-2);margin:0 0 22px}
+  .lock-card input{width:100%;height:48px;border:1.5px solid var(--line);border-radius:12px;padding:0 16px;font-size:16px;outline:none;font-family:inherit;transition:border-color .2s;text-align:center;letter-spacing:1px}
+  .lock-card input:focus{border-color:var(--blue)}
+  .lock-card button{width:100%;height:48px;border:0;border-radius:12px;background:var(--blue);color:#fff;font-size:16px;font-weight:700;margin-top:12px;cursor:pointer;font-family:inherit;transition:.15s}
+  .lock-card button:active{transform:scale(.98)}
+  .lock-error{color:var(--red);font-size:13px;min-height:20px;margin-top:10px}
+  .lock-hint{font-size:11px;color:var(--ink-3);margin-top:6px}
+
 </style>
 </head>
 <body>
-<div class="wrap">
+
+<div id="lockScreen" class="lock-screen">
+  <div class="lock-card">
+    <div class="lock-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+    </div>
+    <h2>北京24小时小儿急诊医院</h2>
+    <p class="lock-sub">此页面受密码保护，请输入访问密码</p>
+    <input id="passInput" type="password" inputmode="text" placeholder="请输入访问密码" autocomplete="off" autofocus>
+    <button id="unlockBtn">解 锁</button>
+    <div id="lockError" class="lock-error"></div>
+    <div class="lock-hint">密码错误将无法查看内容</div>
+  </div>
+</div>
+
+<div class="wrap" id="app" style="display:none">
   <header>
     <div class="h-top">
       <div class="logo">
@@ -263,80 +293,8 @@
 <div id="toast"></div>
 
 <script>
-const HOSPITALS = [
-  {
-    name:"首都医科大学附属北京儿童医院", district:"西城区", type:"儿童专科",
-    level:"三级甲等", addr:"北京市西城区南礼士路56号", tel:"010-59616701",
-    scope:"儿内科、儿外科、骨科、眼科、耳鼻咽喉头颈外科、皮肤科、口腔科",
-    cls:"special", coord:"116.355229,39.912165", note:"国家儿童医学中心"
-  },
-  {
-    name:"首都儿科研究所附属儿童医院", district:"朝阳区", type:"儿童专科",
-    level:"三级甲等", addr:"北京市朝阳区雅宝路2号", tel:"010-85695555",
-    scope:"儿内科、儿外科急诊（重症救治能力强）",
-    cls:"special", coord:"116.439527,39.914930", note:"又称儿研所"
-  },
-  {
-    name:"北京新世纪儿童医院", district:"西城区", type:"儿童专科·民营",
-    level:"三级专科", addr:"北京市西城区南礼士路56号（儿童医院东侧）", tel:"400-662-5588",
-    scope:"儿内科、儿外科急诊，24小时开放",
-    cls:"private", coord:"116.355961,39.911918", note:""
-  },
-  {
-    name:"中国医学科学院北京协和医院", district:"东城区", type:"综合医院",
-    level:"三级甲等", addr:"北京市东城区帅府园1号", tel:"010-69159999",
-    scope:"儿内科急诊，24小时接诊",
-    cls:"", coord:"", note:""
-  },
-  {
-    name:"解放军总医院第七医学中心", district:"东城区", type:"综合医院",
-    level:"三级甲等", addr:"北京市东城区朝内北小街2号", tel:"010-66721117",
-    scope:"儿内科、儿外科急诊，24小时接诊",
-    cls:"", coord:"", note:"原八一儿童医院"
-  },
-  {
-    name:"首都医科大学宣武医院", district:"西城区", type:"综合医院",
-    level:"三级甲等", addr:"北京市西城区长椿街45号", tel:"010-83922345",
-    scope:"儿内科急诊，24小时接诊",
-    cls:"", coord:"116.362341,39.892105", note:""
-  },
-  {
-    name:"首都医科大学附属北京友谊医院", district:"西城区", type:"综合医院",
-    level:"三级甲等", addr:"北京市西城区永安路95号", tel:"010-63138403",
-    scope:"儿内科急诊，24小时接诊",
-    cls:"", coord:"116.393947,39.885592", note:""
-  },
-  {
-    name:"北京大学人民医院", district:"西城区", type:"综合医院",
-    level:"三级甲等", addr:"北京市西城区西直门南大街11号", tel:"010-88325870",
-    scope:"儿内科急诊，24小时接诊",
-    cls:"", coord:"116.354155,39.936546", note:""
-  },
-  {
-    name:"北京积水潭医院（新街口院区）", district:"西城区", type:"综合医院",
-    level:"三级甲等", addr:"北京市西城区新街口东街31号", tel:"010-58516752",
-    scope:"小儿骨科急诊，24小时接诊（外伤、骨折首选）",
-    cls:"", coord:"116.375416,39.944193", note:""
-  },
-  {
-    name:"北京和睦家医院", district:"朝阳区", type:"综合医院·民营",
-    level:"国际医疗", addr:"北京市朝阳区将台路2号", tel:"400-891-9191",
-    scope:"儿内科、儿外科急诊，24小时接诊",
-    cls:"private", coord:"116.485053,39.975021", note:""
-  },
-  {
-    name:"民航总医院", district:"朝阳区", type:"综合医院",
-    level:"三级", addr:"北京市朝阳区高碑店乡朝阳路76号院", tel:"010-85762244",
-    scope:"儿内科急诊，24小时接诊",
-    cls:"", coord:"116.529677,39.915579", note:""
-  },
-  {
-    name:"首都医科大学附属北京朝阳医院", district:"朝阳区", type:"综合医院",
-    level:"三级甲等", addr:"北京市朝阳区工人体育场南路8号", tel:"010-85231312",
-    scope:"儿内科急诊，24小时接诊",
-    cls:"", coord:"", note:"东大桥院区"
-  }
-];
+const ENC_PAYLOAD = {"v":1,"salt":"gOLFE82yoskVBb1ZZXj09w==","iv":"mlDQQijooKsgHYQ7","tag":"R7D08xaqVoWXtZEvVXmsPQ==","data":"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"};
+let HOSPITALS = [];
 
 const FAV_KEY = "bj_er_favs";
 let favs = new Set();
@@ -487,8 +445,70 @@ clearBtn.addEventListener("click",()=>{
   searchInput.value="";keyword="";clearBtn.style.display="none";searchInput.focus();render();
 });
 
-renderChips();
-render();
+
+// ============ 解锁逻辑 ============
+const SESSION_KEY = "bj_er_unlocked";
+function b64ToBuf(b64){
+  const bin = atob(b64);
+  const buf = new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) buf[i]=bin.charCodeAt(i);
+  return buf;
+}
+async function deriveKey(password, saltB64){
+  const enc = new TextEncoder();
+  const salt = b64ToBuf(saltB64);
+  const baseKey = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    { name:"PBKDF2", salt:salt, iterations:150000, hash:"SHA-256" },
+    baseKey, { name:"AES-GCM", length:256 }, false, ["decrypt"]
+  );
+}
+async function tryUnlock(password){
+  try{
+    const key = await deriveKey(password, ENC_PAYLOAD.salt);
+    const plain = await crypto.subtle.decrypt(
+      { name:"AES-GCM", iv:b64ToBuf(ENC_PAYLOAD.iv), tag:b64ToBuf(ENC_PAYLOAD.tag) },
+      key, b64ToBuf(ENC_PAYLOAD.data)
+    );
+    HOSPITALS = JSON.parse(new TextDecoder().decode(plain));
+    return true;
+  }catch(e){ return false; }
+}
+async function unlock(){
+  const pw = document.getElementById("passInput").value;
+  document.getElementById("unlockBtn").disabled = true;
+  document.getElementById("unlockBtn").textContent = "验证中…";
+  document.getElementById("lockError").textContent = "";
+  const ok = await tryUnlock(pw);
+  if(ok){
+    try{ sessionStorage.setItem(SESSION_KEY, "1"); }catch(e){}
+    showApp();
+  }else{
+    document.getElementById("lockError").textContent = "密码错误，请重试";
+    document.getElementById("passInput").value = "";
+    document.getElementById("passInput").focus();
+    document.getElementById("unlockBtn").disabled = false;
+    document.getElementById("unlockBtn").textContent = "解 锁";
+  }
+}
+function showApp(){
+  document.getElementById("lockScreen").style.display = "none";
+  document.getElementById("app").style.display = "block";
+  renderChips();
+  render();
+}
+document.getElementById("unlockBtn").addEventListener("click", unlock);
+document.getElementById("passInput").addEventListener("keydown", e=>{ if(e.key==="Enter") unlock(); });
+(async function init(){
+  let unlocked = false;
+  try{ unlocked = sessionStorage.getItem(SESSION_KEY) === "1"; }catch(e){}
+  // 刷新后无法用空密码解密，必须重新输入密码
+  if(unlocked){ unlocked = false; }
+  if(!unlocked){
+    setTimeout(()=>document.getElementById("passInput").focus(), 100);
+  }
+})();
+
 </script>
 </body>
 </html>
